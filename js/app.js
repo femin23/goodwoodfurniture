@@ -108,57 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 3. Catalog Search Modal Data & Filtering
-  const searchInput = document.getElementById('catalog-search-input');
-  const searchResults = document.getElementById('catalog-search-results');
-
-  const catalogItems = [
-    { title: 'Custom Wooden Sofa Sets (Thrissur)', meta: 'Teak & Sheesham Sofa Frames, Lounge Chairs & Coffee Tables', href: 'shop.html?category=living' },
-    { title: 'Solid Wood Dining Sets & Compact Tables', meta: 'Wooden Dining Tables in Thrissur (4 to 8 Seater)', href: 'shop.html?category=dining' },
-    { title: 'Wooden Cots, Storage Beds & Wardrobes', meta: 'Chevoor Teak & Sheesham Beds, Dressing Tables', href: 'shop.html?category=bedroom' },
-    { title: 'TV Units & Stands', meta: 'Solid Wood Media Consoles Built to Wall Width', href: 'shop.html?category=living' },
-    { title: 'Office Furniture & Classroom Benches', meta: 'Study Desks, Classroom Benches & Institutional Seating', href: 'shop.html?category=office' },
-    { title: 'Balcony & Veranda Seating', meta: 'Seasoned Hardwood Chairs & Benches', href: 'shop.html?category=balcony' },
-    { title: 'Hotel & Resort Furniture', meta: 'Guest Rooms, Lobby Seating & Restaurant Dining', href: 'shop.html?category=hotel' },
-    { title: 'Custom Sized Wooden Furniture', meta: 'Built to your wall width & door clearances in Chevoor', href: 'index.html#custom-furniture' },
-    { title: 'Teak, Sheesham & Rosewood Options', meta: 'Seasoned hardwood furniture crafted in Kerala', href: 'index.html#faqs' },
-    { title: 'Visit Chevoor Showroom (Near Anchamkallu)', meta: 'Open daily 8:00 AM – 9:00 PM | 097460 67122', href: 'contact.html' }
-  ];
-
-  const renderSearchResults = (query) => {
-    if (!searchResults) return;
-    const normalized = query.trim().toLowerCase();
-    const matches = normalized
-      ? catalogItems.filter(
-          (item) =>
-            item.title.toLowerCase().includes(normalized) ||
-            item.meta.toLowerCase().includes(normalized)
-        )
-      : catalogItems;
-
-    searchResults.innerHTML = matches.length
-      ? matches
-          .map(
-            (item) => `
-              <a class="search-result-item" href="${item.href}">
-                <div>
-                  <div class="search-result-title">${item.title}</div>
-                  <div class="search-result-meta">${item.meta}</div>
-                </div>
-                <span class="arrow-ne" aria-hidden="true">&#8599;</span>
-              </a>
-            `
-          )
-          .join('')
-      : '<p class="search-result-meta">No matching items found. Try "teak", "hotel", "dining", or "custom".</p>';
-  };
-
-  if (searchInput && searchResults) {
-    renderSearchResults('');
-    searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
-  }
-
-  // 4. Shop Page Category Filtering + URL Query Support (?category=living)
+  // 3. Shop Page Category Filtering + URL Query Support (?category=living)
   const filterButtons = document.querySelectorAll('.filter-btn');
   const productCards = document.querySelectorAll('.product-card');
 
@@ -192,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 5. FAQ "More FAQs" Expand/Collapse Toggle
+  // 4. FAQ "More FAQs" Expand/Collapse Toggle
   const faqMoreBtn = document.getElementById('faq-more-btn');
   const extraFaqs = document.getElementById('extra-faqs');
 
@@ -209,12 +159,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 6. Choose Your Wood Modal Dialog
+  // 5. Choose Your Wood Modal Dialog
   const woodDialog = document.getElementById('wood-dialog');
   const woodData = {
     teak: {
       title: '1. Teak Wood',
-      img: 'woods/Polished%20teak%20slab%20on%20linen.webp',
+      img: 'assets/woods/teak.webp',
       alt: 'Polished Teak wood slab on woven linen',
       advantages:
         'Teak wood is known for its exceptional durability, natural strength and rich golden-brown appearance. Its natural oils help protect it against moisture, termites and decay, making it an excellent choice for long-lasting indoor and outdoor furniture.',
@@ -223,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     acacia: {
       title: '2. Acacia Wood',
-      img: 'woods/Swirled%20acacia%20slab%20on%20natural%20linen.webp',
+      img: 'assets/woods/acacia.webp',
       alt: 'Swirled Acacia wood slab on natural linen',
       advantages:
         'Acacia wood offers excellent strength, durability and distinctive natural grain patterns. Its beautiful combination of light and dark shades gives furniture a unique appearance. It is also a cost-effective alternative to premium hardwoods like teak.',
@@ -232,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     mahogany: {
       title: '3. Mahogany Wood',
-      img: 'woods/Polished%20mahogany%20slab%20on%20linen.webp',
+      img: 'assets/woods/mahogany.webp',
       alt: 'Polished Mahogany wood slab on woven linen',
       advantages:
         'Mahogany wood is valued for its rich reddish-brown colour, smooth texture and elegant appearance. Its dimensional stability and excellent workability make it ideal for premium furniture, intricate carvings and sophisticated interiors.',
@@ -241,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     'particle-board': {
       title: '4. Particle Board',
-      img: 'woods/Raw%20particle%20board%20on%20woven%20linen.webp',
+      img: 'assets/woods/particle-board.webp',
       alt: 'Raw Particle Board slab on woven linen',
       advantages:
         'Particle board is an economical engineered wood material made from compressed wood particles and resin. Its smooth, uniform surface makes it suitable for decorative laminates, modular furniture, wardrobes and budget-friendly interior solutions.',
@@ -286,7 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 7. Contact Page Inquiry Form -> Opens WhatsApp or Shows Confirmation
+  // 6. Contact Page Inquiry Form -> Opens WhatsApp or Shows Confirmation
   const contactForm = document.getElementById('contactForm');
   const formStatus = document.getElementById('formStatus');
 

@@ -437,25 +437,6 @@ button:hover .arrow-ne {
   gap: 0.7rem;
 }
 
-.icon-search-btn {
-  inline-size: 38px;
-  block-size: 38px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  color: var(--text-espresso);
-  cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-
-.icon-search-btn:hover {
-  background-color: var(--bg-cream-alt);
-  border-color: var(--border-warm);
-}
-
 @media (max-width: 560px) {
   .header-actions .btn-teal-pill {
     display: none;
@@ -1392,52 +1373,6 @@ button:hover .arrow-ne {
   text-underline-offset: 4px;
 }
 
-/* ==========================================================================
-   Native Search Modal Dialog
-   ========================================================================== */
-dialog.search-dialog {
-  margin: auto;
-  inline-size: min(92dvw, 600px);
-  max-block-size: 82dvh;
-  border: 1px solid var(--border-warm);
-  border-radius: var(--radius-md);
-  background-color: var(--bg-cream);
-  color: var(--text-espresso);
-  padding: 0;
-  box-shadow: var(--shadow-elevated);
-}
-
-dialog.search-dialog:modal {
-  overscroll-behavior: contain;
-}
-
-dialog.search-dialog::backdrop {
-  background-color: rgba(46, 26, 17, 0.56);
-  backdrop-filter: blur(4px);
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
-.search-dialog-inner {
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.search-dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.search-dialog-title {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-weight: 700;
-}
-
 .dialog-close-btn {
   inline-size: 36px;
   block-size: 36px;
@@ -1452,50 +1387,6 @@ dialog.search-dialog::backdrop {
 
 .dialog-close-btn:hover {
   background-color: var(--bg-peach);
-}
-
-.catalog-search-input {
-  inline-size: 100%;
-  padding: 0.85rem 1rem;
-  border-radius: var(--radius-sm);
-  border: 1.5px solid var(--border-warm);
-  background-color: #FFFFFF;
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  color: var(--text-espresso);
-}
-
-.catalog-search-results {
-  display: grid;
-  gap: 0.65rem;
-  max-block-size: 46dvh;
-  overflow-y: auto;
-}
-
-.search-result-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 0.95rem;
-  border-radius: var(--radius-sm);
-  background-color: #FFFFFF;
-  border: 1px solid var(--border-warm);
-  text-decoration: none;
-}
-
-.search-result-item:hover {
-  background-color: var(--bg-sage);
-}
-
-.search-result-title {
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-
-.search-result-meta {
-  font-size: 0.8rem;
-  color: var(--text-muted);
 }
 
 /* ==========================================================================
