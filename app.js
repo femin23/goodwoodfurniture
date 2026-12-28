@@ -209,7 +209,84 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 6. Contact Page Inquiry Form -> Opens WhatsApp or Shows Confirmation
+  // 6. Choose Your Wood Modal Dialog
+  const woodDialog = document.getElementById('wood-dialog');
+  const woodData = {
+    teak: {
+      title: '1. Teak Wood',
+      img: 'woods/Polished%20teak%20slab%20on%20linen.webp',
+      alt: 'Polished Teak wood slab on woven linen',
+      advantages:
+        'Teak wood is known for its exceptional durability, natural strength and rich golden-brown appearance. Its natural oils help protect it against moisture, termites and decay, making it an excellent choice for long-lasting indoor and outdoor furniture.',
+      disadvantages:
+        'Teak wood is relatively expensive due to its high demand and premium quality. Its heavy weight makes furniture difficult to move, and occasional maintenance is required to preserve its original colour and finish.'
+    },
+    acacia: {
+      title: '2. Acacia Wood',
+      img: 'woods/Swirled%20acacia%20slab%20on%20natural%20linen.webp',
+      alt: 'Swirled Acacia wood slab on natural linen',
+      advantages:
+        'Acacia wood offers excellent strength, durability and distinctive natural grain patterns. Its beautiful combination of light and dark shades gives furniture a unique appearance. It is also a cost-effective alternative to premium hardwoods like teak.',
+      disadvantages:
+        'Acacia wood can be sensitive to extreme temperature and humidity changes, which may cause cracking or warping. Proper finishing and regular care are recommended to maintain its appearance and durability.'
+    },
+    mahogany: {
+      title: '3. Mahogany Wood',
+      img: 'woods/Polished%20mahogany%20slab%20on%20linen.webp',
+      alt: 'Polished Mahogany wood slab on woven linen',
+      advantages:
+        'Mahogany wood is valued for its rich reddish-brown colour, smooth texture and elegant appearance. Its dimensional stability and excellent workability make it ideal for premium furniture, intricate carvings and sophisticated interiors.',
+      disadvantages:
+        'High-quality mahogany can be expensive, depending on its species and availability. Its surface may develop scratches or dents, and prolonged exposure to direct sunlight can alter its natural colour.'
+    },
+    'particle-board': {
+      title: '4. Particle Board',
+      img: 'woods/Raw%20particle%20board%20on%20woven%20linen.webp',
+      alt: 'Raw Particle Board slab on woven linen',
+      advantages:
+        'Particle board is an economical engineered wood material made from compressed wood particles and resin. Its smooth, uniform surface makes it suitable for decorative laminates, modular furniture, wardrobes and budget-friendly interior solutions.',
+      disadvantages:
+        'Particle board has lower strength and durability compared to solid wood. Exposure to water or excessive humidity can cause swelling and deterioration. Its limited screw-holding strength also makes it less suitable for heavy loads and repeated assembly.'
+    }
+  };
+
+  if (woodDialog) {
+    const woodTitle = document.getElementById('wood-dialog-title');
+    const woodImg = document.getElementById('wood-dialog-img');
+    const woodAdv = document.getElementById('wood-dialog-adv');
+    const woodDis = document.getElementById('wood-dialog-dis');
+    const woodWa = document.getElementById('wood-dialog-wa');
+
+    document.querySelectorAll('.wood-card[data-wood]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const key = card.getAttribute('data-wood');
+        const info = woodData[key];
+        if (!info) return;
+
+        if (woodTitle) woodTitle.textContent = info.title;
+        if (woodImg) {
+          woodImg.src = info.img;
+          woodImg.alt = info.alt;
+        }
+        if (woodAdv) woodAdv.textContent = info.advantages;
+        if (woodDis) woodDis.textContent = info.disadvantages;
+        if (woodWa) {
+          const msg = encodeURIComponent(`Hi Good Wood Furniture, I'd like to ask about furniture made in ${info.title.replace(/^\d+\.\s*/, '')}.`);
+          woodWa.href = `https://wa.me/919746067122?text=${msg}`;
+        }
+
+        if (typeof woodDialog.showModal === 'function') {
+          woodDialog.showModal();
+        }
+      });
+    });
+
+    woodDialog.addEventListener('close', () => {
+      woodDialog.returnValue = '';
+    });
+  }
+
+  // 7. Contact Page Inquiry Form -> Opens WhatsApp or Shows Confirmation
   const contactForm = document.getElementById('contactForm');
   const formStatus = document.getElementById('formStatus');
 
