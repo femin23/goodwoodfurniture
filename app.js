@@ -1,379 +1,235 @@
 document.addEventListener('DOMContentLoaded', () => {
-  // Initialize Lucide Icons
-  lucide.createIcons();
+  // Feature-detect Popover API and conditionally load polyfill only when missing
+  if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+    import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js');
+  }
 
+  // Feature-detect <dialog closedby> fallback for Safari / older browsers
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = outside(e, dialog);
+      });
+      dialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && outside(e, dialog)) dialog.close();
+      });
+    }
+  }
 
+  // Feature-detect Invoker Commands fallback for older browsers
+  if (!('commandForElement' in HTMLButtonElement.prototype)) {
+    document.querySelectorAll('button[command="show-modal"][commandfor]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.getAttribute('commandfor'));
+        if (target && typeof target.showModal === 'function') {
+          target.showModal();
+        }
+      });
+    });
+  }
 
-  // 1. Sticky Header scroll handler
-  const handleScroll = () => {
-    const header = document.querySelector('.header');
-    if (header) {
-      if (window.scrollY > 100) {
-        header.classList.add('scrolled');
-      } else {
-        header.classList.remove('scrolled');
+  // 1. Sticky Header Elevation
+  const header = document.getElementById('site-header');
+  const syncScrollHeader = () => {
+    if (!header) return;
+    header.classList.toggle('scrolled', window.scrollY > 24);
+  };
+  window.addEventListener('scroll', syncScrollHeader, { passive: true });
+  syncScrollHeader();
+
+  // 2. Responsive Navbar Layout Measurement (Modern Web Guidance)
+  const headerInner = header ? header.querySelector('.header-inner') : null;
+  const siteMenu = document.getElementById('site-menu');
+  let lastCollapsedWidth = 0;
+
+  const updateNavbarLayout = () => {
+    if (!header || !headerInner || !siteMenu) return;
+
+    const wasWide = header.classList.contains('is-wide');
+    const currentWidth = header.clientWidth;
+
+    if (!wasWide && currentWidth <= lastCollapsedWidth) {
+      return;
+    }
+
+    const wasOpen = !wasWide && siteMenu.matches(':popover-open');
+    header.classList.add('is-measuring');
+    header.classList.add('is-wide');
+    siteMenu.removeAttribute('popover');
+
+    const fitsInline = headerInner.scrollWidth <= headerInner.clientWidth;
+
+    if (fitsInline) {
+      lastCollapsedWidth = 0;
+    } else {
+      header.classList.remove('is-wide');
+      siteMenu.setAttribute('popover', 'auto');
+      lastCollapsedWidth = currentWidth;
+      if (wasOpen && typeof siteMenu.showPopover === 'function') {
+        try {
+          siteMenu.showPopover();
+        } catch (_) {
+          // Ignore if popover API is still loading
+        }
       }
     }
+
+    requestAnimationFrame(() => {
+      header.classList.remove('is-measuring');
+    });
   };
-  window.addEventListener('scroll', handleScroll);
-  handleScroll(); // Check scroll position on initial load
 
-  // 2. Custom Cursor Follower (GSAP based, disabled on touch screens)
-  const cursor = document.querySelector('.custom-cursor');
-  const follower = document.querySelector('.custom-cursor-follower');
-
-  if (cursor && follower && window.matchMedia('(pointer: fine)').matches) {
-    document.addEventListener('mousemove', (e) => {
-      gsap.to(cursor, {
-        x: e.clientX,
-        y: e.clientY,
-        duration: 0,
-      });
-      gsap.to(follower, {
-        x: e.clientX,
-        y: e.clientY,
-        duration: 0.15,
-        ease: 'power2.out',
-      });
-    });
-
-    // Add hover states for interactive elements
-    const interactiveElements = document.querySelectorAll('a, button, .category-card, .collection-card, .detail-card, .dot, .slider-control, .cat-slider-control, .col-slider-control, .view-all-link');
-    interactiveElements.forEach(el => {
-      el.addEventListener('mouseenter', () => {
-        document.body.classList.add('hovering-interactive');
-      });
-      el.addEventListener('mouseleave', () => {
-        document.body.classList.remove('hovering-interactive');
-      });
-    });
+  if (header && siteMenu && 'ResizeObserver' in window) {
+    const ro = new ResizeObserver(updateNavbarLayout);
+    ro.observe(header);
+    ro.observe(siteMenu);
+    updateNavbarLayout();
+  } else {
+    updateNavbarLayout();
   }
 
-  // 3. Hero Section Slider logic
-  const slides = document.querySelectorAll('.hero-slide');
-  const dots = document.querySelectorAll('.slider-dots .dot');
-  const prevBtn = document.querySelector('.slider-control.prev');
-  const nextBtn = document.querySelector('.slider-control.next');
-  const sliderWrapper = document.querySelector('.hero-section');
-  
-  let currentSlide = 0;
-  let autoplayTimer = null;
-  const autoplayInterval = 2000; // 2 seconds
-
-  function goToSlide(index) {
-    if (slides.length === 0) return;
-    
-    // Deactivate current slide and dot
-    slides[currentSlide].classList.remove('active');
-    if (dots.length > currentSlide) {
-      dots[currentSlide].classList.remove('active');
-    }
-    
-    // Calculate new slide index with wrap-around
-    currentSlide = (index + slides.length) % slides.length;
-    
-    // Activate new slide and dot
-    slides[currentSlide].classList.add('active');
-    if (dots.length > currentSlide) {
-      dots[currentSlide].classList.add('active');
-    }
-    
-    // Reset autoplay timer
-    resetAutoplay();
-  }
-
-  function nextSlide() {
-    goToSlide(currentSlide + 1);
-  }
-
-  function prevSlide() {
-    goToSlide(currentSlide - 1);
-  }
-
-  function startAutoplay() {
-    if (autoplayTimer) clearInterval(autoplayTimer);
-    autoplayTimer = setInterval(nextSlide, autoplayInterval);
-  }
-
-  function stopAutoplay() {
-    if (autoplayTimer) {
-      clearInterval(autoplayTimer);
-      autoplayTimer = null;
-    }
-  }
-
-  function resetAutoplay() {
-    stopAutoplay();
-    startAutoplay();
-  }
-
-  // Event Listeners
-  if (prevBtn) {
-    prevBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      prevSlide();
-    });
-  }
-
-  if (nextBtn) {
-    nextBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      nextSlide();
-    });
-  }
-
-  dots.forEach(dot => {
-    dot.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const slideIndex = parseInt(dot.getAttribute('data-slide'), 10);
-      goToSlide(slideIndex);
-    });
-  });
-
-  // Pause on hover
-  if (sliderWrapper) {
-    sliderWrapper.addEventListener('mouseenter', stopAutoplay);
-    sliderWrapper.addEventListener('mouseleave', startAutoplay);
-  }
-
-  // Initialize Slider autoplay
-  if (slides.length > 0) {
-    startAutoplay();
-  }
-
-
-
-
-  // 4. Entrance & Scroll GSAP Animations
-  const tl = gsap.timeline();
-  
-  tl.fromTo('.hero-section',
-    { opacity: 0 },
-    { opacity: 1, duration: 1.5, ease: 'power2.out' }
-  );
-
-  // Category cards fade-in on scroll using IntersectionObserver
-  const catCardsObserver = document.querySelectorAll('.category-card');
-  if (catCardsObserver.length > 0) {
-    const observerOptions = {
-      root: null,
-      rootMargin: '0px',
-      threshold: 0.12
-    };
-
-    const observer = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          gsap.fromTo(entry.target,
-            { y: 40, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.8, ease: 'power2.out' }
-          );
-          observer.unobserve(entry.target);
+  // Close mobile popover menu when clicking an in-page anchor
+  if (siteMenu) {
+    siteMenu.querySelectorAll('a[href^="#"]').forEach((link) => {
+      link.addEventListener('click', () => {
+        if (!header.classList.contains('is-wide') && typeof siteMenu.hidePopover === 'function') {
+          try {
+            siteMenu.hidePopover();
+          } catch (_) {
+            // Ignore
+          }
         }
       });
-    }, observerOptions);
-
-    catCardsObserver.forEach(item => {
-      gsap.set(item, { opacity: 0 });
-      observer.observe(item);
     });
   }
 
-  // Collection cards fade-in on scroll using IntersectionObserver
-  const collectionCards = document.querySelectorAll('.collection-card');
-  if (collectionCards.length > 0) {
-    const observerOptions = {
-      root: null,
-      rootMargin: '0px',
-      threshold: 0.12
-    };
+  // 3. Catalog Search Modal Data & Filtering
+  const searchInput = document.getElementById('catalog-search-input');
+  const searchResults = document.getElementById('catalog-search-results');
 
-    const observer = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          gsap.fromTo(entry.target,
-            { y: 40, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.8, ease: 'power2.out' }
-          );
-          observer.unobserve(entry.target);
-        }
-      });
-    }, observerOptions);
+  const catalogItems = [
+    { title: 'Custom Wooden Sofa Sets (Thrissur)', meta: 'Teak & Sheesham Sofa Frames, Lounge Chairs & Coffee Tables', href: 'shop.html?category=living' },
+    { title: 'Solid Wood Dining Sets & Compact Tables', meta: 'Wooden Dining Tables in Thrissur (4 to 8 Seater)', href: 'shop.html?category=dining' },
+    { title: 'Wooden Cots, Storage Beds & Wardrobes', meta: 'Chevoor Teak & Sheesham Beds, Dressing Tables', href: 'shop.html?category=bedroom' },
+    { title: 'TV Units & Stands', meta: 'Solid Wood Media Consoles Built to Wall Width', href: 'shop.html?category=living' },
+    { title: 'Office Furniture & Classroom Benches', meta: 'Study Desks, Classroom Benches & Institutional Seating', href: 'shop.html?category=office' },
+    { title: 'Balcony & Veranda Seating', meta: 'Seasoned Hardwood Chairs & Benches', href: 'shop.html?category=balcony' },
+    { title: 'Hotel & Resort Furniture', meta: 'Guest Rooms, Lobby Seating & Restaurant Dining', href: 'shop.html?category=hotel' },
+    { title: 'Custom Sized Wooden Furniture', meta: 'Built to your wall width & door clearances in Chevoor', href: 'index.html#custom-furniture' },
+    { title: 'Teak, Sheesham & Rosewood Options', meta: 'Seasoned hardwood furniture crafted in Kerala', href: 'index.html#faqs' },
+    { title: 'Visit Chevoor Showroom (Near Anchamkallu)', meta: 'Open daily 8:00 AM – 9:00 PM | 097460 67122', href: 'contact.html' }
+  ];
 
-    collectionCards.forEach(item => {
-      gsap.set(item, { opacity: 0 });
-      observer.observe(item);
-    });
+  const renderSearchResults = (query) => {
+    if (!searchResults) return;
+    const normalized = query.trim().toLowerCase();
+    const matches = normalized
+      ? catalogItems.filter(
+          (item) =>
+            item.title.toLowerCase().includes(normalized) ||
+            item.meta.toLowerCase().includes(normalized)
+        )
+      : catalogItems;
+
+    searchResults.innerHTML = matches.length
+      ? matches
+          .map(
+            (item) => `
+              <a class="search-result-item" href="${item.href}">
+                <div>
+                  <div class="search-result-title">${item.title}</div>
+                  <div class="search-result-meta">${item.meta}</div>
+                </div>
+                <span class="arrow-ne" aria-hidden="true">&#8599;</span>
+              </a>
+            `
+          )
+          .join('')
+      : '<p class="search-result-meta">No matching items found. Try "teak", "hotel", "dining", or "custom".</p>';
+  };
+
+  if (searchInput && searchResults) {
+    renderSearchResults('');
+    searchInput.addEventListener('input', (e) => renderSearchResults(e.target.value));
   }
 
-  // Quote banner entrance animation using IntersectionObserver
-  const quoteSection = document.querySelector('.quote-banner-section');
-  if (quoteSection) {
-    const observer = new IntersectionObserver((entries, observer) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          gsap.fromTo('.craftsmanship-quote',
-            { opacity: 0, y: 30 },
-            { opacity: 1, y: 0, duration: 1.2, ease: 'power2.out' }
-          );
-          gsap.fromTo('.quote-author',
-            { opacity: 0, y: 20 },
-            { opacity: 1, y: 0, duration: 1.2, delay: 0.3, ease: 'power2.out' }
-          );
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.15 });
-
-    gsap.set('.craftsmanship-quote', { opacity: 0 });
-    gsap.set('.quote-author', { opacity: 0 });
-    observer.observe(quoteSection);
-  }
-
-
-
-
-
-
-
-  // 7. Shop Page Category Filter (with GSAP animations)
+  // 4. Shop Page Category Filtering + URL Query Support (?category=living)
   const filterButtons = document.querySelectorAll('.filter-btn');
   const productCards = document.querySelectorAll('.product-card');
 
+  const applyShopFilter = (filterValue) => {
+    filterButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-filter') === filterValue);
+    });
+    productCards.forEach((card) => {
+      const cat = card.getAttribute('data-category');
+      const show = filterValue === 'all' || cat === filterValue;
+      card.style.display = show ? 'flex' : 'none';
+    });
+  };
+
   if (filterButtons.length > 0 && productCards.length > 0) {
-    filterButtons.forEach(btn => {
+    filterButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
-        // Remove active class from all buttons
-        filterButtons.forEach(b => b.classList.remove('active'));
-        // Add active class to clicked button
-        btn.classList.add('active');
-
-        const filterValue = btn.getAttribute('data-filter');
-        
-        // GSAP transition: Fade out and scale down currently visible items
-        gsap.to(productCards, {
-          opacity: 0,
-          scale: 0.95,
-          duration: 0.2,
-          onComplete: () => {
-            productCards.forEach(card => {
-              const cardCat = card.getAttribute('data-category');
-              if (filterValue === 'all' || cardCat === filterValue) {
-                card.style.display = 'flex';
-              } else {
-                card.style.display = 'none';
-              }
-            });
-
-            // Fade in and scale up the newly filtered visible items
-            const newVisibleCards = Array.from(productCards).filter(card => card.style.display !== 'none');
-            gsap.fromTo(newVisibleCards,
-              { opacity: 0, scale: 0.95 },
-              { opacity: 1, scale: 1, duration: 0.4, stagger: 0.05, ease: 'power2.out' }
-            );
-          }
-        });
+        applyShopFilter(btn.getAttribute('data-filter'));
       });
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const initialCategory = params.get('category');
+    if (initialCategory) {
+      const matchingBtn = Array.from(filterButtons).find(
+        (b) => b.getAttribute('data-filter') === initialCategory
+      );
+      if (matchingBtn) {
+        applyShopFilter(initialCategory);
+      }
+    }
+  }
+
+  // 5. FAQ "More FAQs" Expand/Collapse Toggle
+  const faqMoreBtn = document.getElementById('faq-more-btn');
+  const extraFaqs = document.getElementById('extra-faqs');
+
+  if (faqMoreBtn && extraFaqs) {
+    faqMoreBtn.addEventListener('click', () => {
+      const isExpanded = faqMoreBtn.getAttribute('aria-expanded') === 'true';
+      const nextExpanded = !isExpanded;
+      extraFaqs.hidden = !nextExpanded;
+      faqMoreBtn.setAttribute('aria-expanded', String(nextExpanded));
+      const label = faqMoreBtn.querySelector('span:first-child');
+      const icon = faqMoreBtn.querySelector('.faq-more-icon');
+      if (label) label.textContent = nextExpanded ? 'Less FAQs' : 'More FAQs';
+      if (icon) icon.textContent = nextExpanded ? '−' : '+';
     });
   }
 
-  // 8. Contact Form Handling
+  // 6. Contact Page Inquiry Form -> Opens WhatsApp or Shows Confirmation
   const contactForm = document.getElementById('contactForm');
   const formStatus = document.getElementById('formStatus');
 
   if (contactForm && formStatus) {
     contactForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      const name = document.getElementById('name')?.value.trim() || '';
+      const phone = document.getElementById('phone')?.value.trim() || '';
+      const category = document.getElementById('category')?.value || 'Custom Furniture';
+      const message = document.getElementById('message')?.value.trim() || '';
 
-      const submitBtn = contactForm.querySelector('.submit-btn');
-      const submitBtnText = submitBtn.querySelector('span');
-      const originalText = submitBtnText.textContent;
+      const whatsappText = encodeURIComponent(
+        `Hi Good Wood Furniture, I'm ${name} (${phone}). Category: ${category}. Details: ${message}`
+      );
+      window.open(`https://wa.me/919746067122?text=${whatsappText}`, '_blank', 'noopener,noreferrer');
 
-      // Disable inputs and show loading state
-      submitBtn.disabled = true;
-      submitBtnText.textContent = 'Sending Message...';
-
-      // Simulate API submit delay
-      setTimeout(() => {
-        // Reset button
-        submitBtn.disabled = false;
-        submitBtnText.textContent = originalText;
-
-        // Show success status
-        formStatus.textContent = 'Thank you! Your message has been sent successfully. We will get back to you shortly.';
-        formStatus.className = 'form-status success';
-        
-        // Reset form
-        contactForm.reset();
-
-        // Hide success message after 5 seconds
-        setTimeout(() => {
-          gsap.to(formStatus, {
-            opacity: 0,
-            height: 0,
-            padding: 0,
-            marginTop: 0,
-            duration: 0.5,
-            onComplete: () => {
-              formStatus.style.display = 'none';
-              formStatus.style.opacity = '1';
-              formStatus.className = 'form-status';
-              formStatus.style.height = 'auto';
-              formStatus.style.padding = '10px';
-              formStatus.style.marginTop = '15px';
-            }
-          });
-        }, 5000);
-
-      }, 1200);
-    });
-  }
-
-  // 9. FAQ Accordion Handler
-  const faqItems = document.querySelectorAll('.faq-item');
-  faqItems.forEach(item => {
-    const headerWrap = item.querySelector('.faq-header-wrap') || item.querySelector('.faq-question');
-    if (headerWrap) {
-      headerWrap.style.cursor = 'pointer';
-      headerWrap.addEventListener('click', () => {
-        const isActive = item.classList.contains('active');
-        
-        // Close all other active items
-        faqItems.forEach(otherItem => {
-          if (otherItem !== item) {
-            otherItem.classList.remove('active');
-          }
-        });
-
-        // Toggle current item
-        if (isActive) {
-          item.classList.remove('active');
-        } else {
-          item.classList.add('active');
-        }
-      });
-    }
-  });
-
-  // 10. Process & FAQ Entrance Animations
-  const processCards = document.querySelectorAll('.process-card');
-  if (processCards.length > 0) {
-    const observer = new IntersectionObserver((entries, obs) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          gsap.fromTo(entry.target,
-            { y: 30, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.7, ease: 'power2.out' }
-          );
-          obs.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1 });
-
-    processCards.forEach(card => {
-      gsap.set(card, { opacity: 0 });
-      observer.observe(card);
+      formStatus.textContent =
+        'Opening WhatsApp with your furniture inquiry. Our Chevoor team will reply shortly!';
+      formStatus.className = 'form-status success';
+      contactForm.reset();
     });
   }
 });
-
